@@ -2,22 +2,29 @@
     <string name="app_name">Сканер-переводчик</string>
     <string name="nav_camera">Камера</string>
     <string name="nav_history">История</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_back">Назад</string>
+
     <string name="camera_hint">Наведите камеру на текст и нажмите кнопку</string>
     <string name="camera_shutter">Снять</string>
     <string name="camera_not_ready">Камера ещё загружается</string>
-    <string name="camera_capture_saved_title">Изображение сохранено</string>
-    <string name="camera_capture_preview">Предпросмотр снимка</string>
+    <string name="camera_processing">Распознаём текст…</string>
     <string name="camera_gallery">Выбрать из галереи</string>
-    <string name="camera_retake">Переснять</string>
-    <string name="camera_done">Готово</string>
-    <string name="camera_permission_title">Нужен доступ к камере</string>
-    <string name="camera_permission_message">Без камеры приложение не сможет распознавать текст. Разрешение можно выдать в настройках.</string>
-    <string name="camera_permission_grant">Разрешить</string>
-    <string name="camera_permission_message_denied">Доступ к камере отключён. Включите его в настройках приложения.</string>
-    <string name="camera_permission_open_settings">Открыть настройки</string>
     <string name="camera_torch_on">Включить фонарик</string>
     <string name="camera_torch_off">Выключить фонарик</string>
-    <string name="action_close">Закрыть</string>
+    <string name="camera_permission_title">Нужен доступ к камере</string>
+    <string name="camera_permission_message">Без камеры приложение не сможет распознавать текст. Разрешение можно выдать в настройках.</string>
+    <string name="camera_permission_message_denied">Доступ к камере отключён. Включите его в настройках приложения.</string>
+    <string name="camera_permission_grant">Разрешить</string>
+    <string name="camera_permission_open_settings">Открыть настройки</string>
+
+    <string name="result_title">Результат</string>
+    <string name="result_photo">Фото скана</string>
+    <string name="result_text_label">Распознанный текст</string>
+    <string name="result_blocks_title">Распознанные блоки</string>
+    <string name="result_empty_title">Скан не найден</string>
+    <string name="result_empty_subtitle">Вернитесь к камере и сделайте новый снимок.</string>
+
     <string name="history_placeholder_title">История переводов</string>
     <string name="history_placeholder_subtitle">Здесь появятся сохранённые переводы с миниатюрами.</string>
 </resources>

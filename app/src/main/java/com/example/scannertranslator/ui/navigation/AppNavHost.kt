@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -22,8 +23,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.scannertranslator.R
+import com.example.scannertranslator.ScannerApp
 import com.example.scannertranslator.ui.camera.CameraScreen
 import com.example.scannertranslator.ui.history.HistoryScreen
+import com.example.scannertranslator.ui.result.ResultScreen
+
+private const val RESULT_ROUTE = "result"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -37,31 +42,37 @@ private enum class TopLevelDestination(
 @Composable
 fun ScannerAppNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    val app = LocalContext.current.applicationContext as ScannerApp
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val showBottomBar = TopLevelDestination.entries.any {
+        it.route == currentDestination?.route
+    }
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
-            NavigationBar {
-                TopLevelDestination.entries.forEach { destination ->
-                    val selected = currentDestination?.hierarchy?.any {
-                        it.route == destination.route
-                    } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    TopLevelDestination.entries.forEach { destination ->
+                        val selected = currentDestination?.hierarchy?.any {
+                            it.route == destination.route
+                        } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(stringResource(destination.labelRes)) }
-                    )
+                            },
+                            icon = { Icon(destination.icon, contentDescription = null) },
+                            label = { Text(stringResource(destination.labelRes)) }
+                        )
+                    }
                 }
             }
         }
@@ -72,10 +83,18 @@ fun ScannerAppNavHost(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(TopLevelDestination.CAMERA.route) {
-                CameraScreen()
+                CameraScreen(
+                    onScanReady = { scan ->
+                        app.container.scanSessionHolder.set(scan)
+                        navController.navigate(RESULT_ROUTE)
+                    }
+                )
             }
             composable(TopLevelDestination.HISTORY.route) {
                 HistoryScreen()
+            }
+            composable(RESULT_ROUTE) {
+                ResultScreen(onBack = { navController.popBackStack() })
             }
         }
     }

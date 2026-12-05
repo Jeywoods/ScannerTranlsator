@@ -7,8 +7,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.scannertranslator.core.AppResult
 import com.example.scannertranslator.core.toUprightBitmap
 import com.example.scannertranslator.data.local.ScanStorage
+import com.example.scannertranslator.domain.model.ScanResult
+import com.example.scannertranslator.domain.repository.OcrEngine
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,26 +21,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class CameraUiState(
-    val isCapturing: Boolean = false,
-    val savedScan: File? = null,
+    val isProcessing: Boolean = false,
+    val scan: ScanResult? = null,
     val errorMessage: String? = null
 )
 
-class CameraViewModel(private val scanStorage: ScanStorage) : ViewModel() {
+class CameraViewModel(
+    private val scanStorage: ScanStorage,
+    private val ocrEngine: OcrEngine
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CameraUiState())
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
     fun onShutterPressed() {
-        _uiState.value = _uiState.value.copy(
-            isCapturing = true,
-            savedScan = null,
-            errorMessage = null
-        )
+        _uiState.value = CameraUiState(isProcessing = true)
     }
 
     fun onCaptureUnavailable(message: String) {
-        _uiState.value = _uiState.value.copy(isCapturing = false, errorMessage = message)
+        _uiState.value = CameraUiState(errorMessage = message)
     }
 
     fun onImageCaptured(image: ImageProxy) {
@@ -53,30 +55,33 @@ class CameraViewModel(private val scanStorage: ScanStorage) : ViewModel() {
             }
             image.close()
 
-            try {
-                val file = scanStorage.saveScan(bitmap)
-                _uiState.value = CameraUiState(savedScan = file)
+            val file = try {
+                scanStorage.saveScan(bitmap)
             } catch (error: Throwable) {
                 _uiState.value = CameraUiState(
                     errorMessage = error.message ?: "Не удалось сохранить снимок"
                 )
+                return@launch
             } finally {
                 bitmap.recycle()
             }
+
+            recognize(file)
         }
     }
 
     fun onGalleryImagePicked(uri: Uri) {
-        _uiState.value = CameraUiState(isCapturing = true)
+        _uiState.value = CameraUiState(isProcessing = true)
         viewModelScope.launch {
-            try {
-                val file = scanStorage.importImage(uri)
-                _uiState.value = CameraUiState(savedScan = file)
+            val file = try {
+                scanStorage.importImage(uri)
             } catch (error: Throwable) {
                 _uiState.value = CameraUiState(
                     errorMessage = error.message ?: "Не удалось открыть изображение"
                 )
+                return@launch
             }
+            recognize(file)
         }
     }
 
@@ -86,17 +91,32 @@ class CameraViewModel(private val scanStorage: ScanStorage) : ViewModel() {
         )
     }
 
-    fun dismissSavedScan() {
-        _uiState.value = _uiState.value.copy(savedScan = null)
+    fun consumeScan() {
+        _uiState.value = _uiState.value.copy(scan = null)
     }
 
     fun dismissError() {
         _uiState.value = _uiState.value.copy(errorMessage = null)
     }
 
+    private suspend fun recognize(file: File) {
+        when (val result = ocrEngine.recognize(file.absolutePath)) {
+            is AppResult.Success -> {
+                _uiState.value = CameraUiState(scan = result.value)
+            }
+
+            is AppResult.Failure -> {
+                _uiState.value = CameraUiState(errorMessage = result.error.userMessage)
+            }
+        }
+    }
+
     companion object {
-        fun factory(scanStorage: ScanStorage): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CameraViewModel(scanStorage) }
+        fun factory(
+            scanStorage: ScanStorage,
+            ocrEngine: OcrEngine
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer { CameraViewModel(scanStorage, ocrEngine) }
         }
     }
 }

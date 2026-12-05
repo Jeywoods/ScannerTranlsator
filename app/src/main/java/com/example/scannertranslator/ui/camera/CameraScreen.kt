@@ -23,14 +23,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.FlashOff
@@ -38,7 +34,6 @@ import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -58,11 +53,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -70,30 +63,40 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.example.scannertranslator.R
 import com.example.scannertranslator.ScannerApp
-import java.io.File
+import com.example.scannertranslator.domain.model.ScanResult
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 @Composable
-fun CameraScreen(modifier: Modifier = Modifier) {
+fun CameraScreen(
+    onScanReady: (ScanResult) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val app = context.applicationContext as ScannerApp
     val viewModel: CameraViewModel = viewModel(
-        factory = CameraViewModel.factory(app.container.scanStorage)
+        factory = CameraViewModel.factory(
+            scanStorage = app.container.scanStorage,
+            ocrEngine = app.container.ocrEngine
+        )
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.scan) {
+        uiState.scan?.let { scan ->
+            viewModel.consumeScan()
+            onScanReady(scan)
+        }
+    }
 
     var hasPermission by rememberSaveable {
         mutableStateOf(context.hasCameraPermission())
@@ -222,21 +225,31 @@ fun CameraScreen(modifier: Modifier = Modifier) {
             )
         }
 
+        if (uiState.isProcessing) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Color.White)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.camera_processing),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (uiState.isCapturing) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    modifier = Modifier
-                        .padding(bottom = 12.dp)
-                        .size(28.dp),
-                    strokeWidth = 3.dp
-                )
-            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(24.dp)
@@ -249,7 +262,7 @@ fun CameraScreen(modifier: Modifier = Modifier) {
                             )
                         )
                     },
-                    enabled = !uiState.isCapturing,
+                    enabled = !uiState.isProcessing,
                     modifier = Modifier.size(56.dp)
                 ) {
                     Icon(
@@ -274,7 +287,7 @@ fun CameraScreen(modifier: Modifier = Modifier) {
                             }.onFailure(viewModel::onCameraError)
                         }
                     },
-                    enabled = !uiState.isCapturing && session != null,
+                    enabled = !uiState.isProcessing && session != null,
                     shape = CircleShape,
                     modifier = Modifier.size(76.dp)
                 ) {
@@ -296,10 +309,6 @@ fun CameraScreen(modifier: Modifier = Modifier) {
                     .padding(top = 16.dp, start = 16.dp, end = 16.dp)
             )
         }
-    }
-
-    uiState.savedScan?.let { file ->
-        CapturedScanDialog(file = file, onDismiss = viewModel::dismissSavedScan)
     }
 }
 
@@ -422,47 +431,6 @@ private fun ErrorBanner(
             )
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.action_close))
-            }
-        }
-    }
-}
-
-@Composable
-private fun CapturedScanDialog(file: File, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Card {
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(
-                    text = stringResource(R.string.camera_capture_saved_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(12.dp))
-                AsyncImage(
-                    model = file.toUri(),
-                    contentDescription = stringResource(R.string.camera_capture_preview),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 260.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                )
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.camera_retake))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onDismiss) {
-                        Text(stringResource(R.string.camera_done))
-                    }
-                }
             }
         }
     }
