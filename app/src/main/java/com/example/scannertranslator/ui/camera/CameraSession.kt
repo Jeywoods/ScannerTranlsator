@@ -1,0 +1,89 @@
+package com.example.scannertranslator.ui.camera
+
+import android.content.Context
+import android.view.Surface
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import java.util.concurrent.Executor
+
+/**
+ * Обёртка над CameraX: привязывает Preview и ImageCapture к жизненному циклу
+ * и отдаёт готовый ImageCapture наружу для съёмки.
+ */
+class CameraSession(
+    private val context: Context,
+    private val lifecycleOwner: LifecycleOwner,
+    private val previewView: PreviewView,
+    private val onReady: () -> Unit,
+    private val onError: (Throwable) -> Unit
+) {
+
+    private val mainExecutor: Executor = ContextCompat.getMainExecutor(context)
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var imageCapture: ImageCapture? = null
+    private var released = false
+
+    fun start() {
+        val providerFuture = ProcessCameraProvider.getInstance(context)
+        providerFuture.addListener({
+            if (released) return@addListener
+            runCatching {
+                val provider = providerFuture.get()
+                val targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
+
+                val preview = Preview.Builder()
+                    .setTargetRotation(targetRotation)
+                    .build()
+                    .apply { surfaceProvider = previewView.surfaceProvider }
+
+                val capture = ImageCapture.Builder()
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                    .setTargetRotation(targetRotation)
+                    .build()
+
+                provider.unbindAll()
+                provider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
+                    capture
+                )
+
+                cameraProvider = provider
+                imageCapture = capture
+                onReady()
+            }.onFailure(onError)
+        }, mainExecutor)
+    }
+
+    fun takePicture(onSuccess: (ImageProxy) -> Unit, onError: (Throwable) -> Unit) {
+        val capture = imageCapture
+        if (capture == null) {
+            onError(IllegalStateException("Камера ещё не готова"))
+            return
+        }
+        capture.takePicture(mainExecutor, object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                onSuccess(image)
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                onError(exception)
+            }
+        })
+    }
+
+    fun shutdown() {
+        released = true
+        cameraProvider?.unbindAll()
+        cameraProvider = null
+        imageCapture = null
+    }
+}

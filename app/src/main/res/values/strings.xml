@@ -2,8 +2,17 @@
     <string name="app_name">Сканер-переводчик</string>
     <string name="nav_camera">Камера</string>
     <string name="nav_history">История</string>
-    <string name="camera_placeholder_title">Сканирование текста</string>
-    <string name="camera_placeholder_subtitle">Живой предпросмотр камеры появится на следующем этапе.</string>
+    <string name="camera_hint">Наведите камеру на текст и нажмите кнопку</string>
+    <string name="camera_shutter">Снять</string>
+    <string name="camera_not_ready">Камера ещё загружается</string>
+    <string name="camera_capture_saved_title">Снимок сохранён</string>
+    <string name="camera_capture_preview">Предпросмотр снимка</string>
+    <string name="camera_retake">Переснять</string>
+    <string name="camera_done">Готово</string>
+    <string name="camera_permission_title">Нужен доступ к камере</string>
+    <string name="camera_permission_message">Без камеры приложение не сможет распознавать текст. Разрешение можно выдать в настройках.</string>
+    <string name="camera_permission_grant">Разрешить</string>
+    <string name="action_close">Закрыть</string>
     <string name="history_placeholder_title">История переводов</string>
     <string name="history_placeholder_subtitle">Здесь появятся сохранённые переводы с миниатюрами.</string>
 </resources>
