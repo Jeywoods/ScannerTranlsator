@@ -12,6 +12,8 @@
     <string name="camera_permission_title">Нужен доступ к камере</string>
     <string name="camera_permission_message">Без камеры приложение не сможет распознавать текст. Разрешение можно выдать в настройках.</string>
     <string name="camera_permission_grant">Разрешить</string>
+    <string name="camera_torch_on">Включить фонарик</string>
+    <string name="camera_torch_off">Выключить фонарик</string>
     <string name="action_close">Закрыть</string>
     <string name="history_placeholder_title">История переводов</string>
     <string name="history_placeholder_subtitle">Здесь появятся сохранённые переводы с миниатюрами.</string>

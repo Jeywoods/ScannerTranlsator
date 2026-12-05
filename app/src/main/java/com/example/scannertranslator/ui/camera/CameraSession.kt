@@ -2,7 +2,9 @@ package com.example.scannertranslator.ui.camera
 
 import android.content.Context
 import android.view.Surface
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -12,6 +14,7 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 
 /**
  * Обёртка над CameraX: привязывает Preview и ImageCapture к жизненному циклу
@@ -27,6 +30,7 @@ class CameraSession(
 
     private val mainExecutor: Executor = ContextCompat.getMainExecutor(context)
     private var cameraProvider: ProcessCameraProvider? = null
+    private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
     private var released = false
 
@@ -49,7 +53,7 @@ class CameraSession(
                     .build()
 
                 provider.unbindAll()
-                provider.bindToLifecycle(
+                camera = provider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
                     preview,
@@ -80,10 +84,34 @@ class CameraSession(
         })
     }
 
+    fun hasFlashUnit(): Boolean = camera?.cameraInfo?.hasFlashUnit() == true
+
+    fun setTorchEnabled(enabled: Boolean) {
+        camera?.cameraControl?.enableTorch(enabled)
+    }
+
+    fun focusAt(x: Float, y: Float) {
+        val cameraControl = camera?.cameraControl ?: return
+        val point = previewView.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(
+            point,
+            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE or FocusMeteringAction.FLAG_AWB
+        )
+            .setAutoCancelDuration(FOCUS_RESET_SECONDS, TimeUnit.SECONDS)
+            .build()
+        cameraControl.startFocusAndMetering(action)
+    }
+
     fun shutdown() {
         released = true
+        camera?.cameraControl?.enableTorch(false)
         cameraProvider?.unbindAll()
         cameraProvider = null
+        camera = null
         imageCapture = null
+    }
+
+    private companion object {
+        const val FOCUS_RESET_SECONDS = 3L
     }
 }

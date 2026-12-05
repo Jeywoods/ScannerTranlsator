@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +18,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.outlined.FlashOff
+import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,16 +44,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -60,6 +71,8 @@ import coil3.compose.AsyncImage
 import com.example.scannertranslator.R
 import com.example.scannertranslator.ScannerApp
 import java.io.File
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun CameraScreen(modifier: Modifier = Modifier) {
@@ -97,6 +110,16 @@ fun CameraScreen(modifier: Modifier = Modifier) {
     }
 
     var session by remember { mutableStateOf<CameraSession?>(null) }
+    var torchEnabled by remember { mutableStateOf(false) }
+    var focusPoint by remember { mutableStateOf<Offset?>(null) }
+    val focusRingSizePx = with(LocalDensity.current) { FOCUS_RING_SIZE.toPx() }
+
+    LaunchedEffect(focusPoint) {
+        if (focusPoint != null) {
+            delay(FOCUS_RING_DURATION_MS)
+            focusPoint = null
+        }
+    }
 
     Box(
         modifier = modifier
@@ -104,8 +127,15 @@ fun CameraScreen(modifier: Modifier = Modifier) {
             .background(Color.Black)
     ) {
         CameraPreview(
-            onSessionReady = { session = it },
+            onSessionReady = {
+                session = it
+                if (it == null) torchEnabled = false
+            },
             onCameraError = viewModel::onCameraError,
+            onPreviewTap = { offset ->
+                session?.focusAt(offset.x, offset.y)
+                focusPoint = offset
+            },
             modifier = Modifier.fillMaxSize()
         )
 
@@ -116,8 +146,46 @@ fun CameraScreen(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 24.dp, start = 24.dp, end = 24.dp)
+                .padding(top = 24.dp, start = 72.dp, end = 72.dp)
         )
+
+        if (session?.hasFlashUnit() == true) {
+            FilledTonalIconButton(
+                onClick = {
+                    val newValue = !torchEnabled
+                    session?.setTorchEnabled(newValue)
+                    torchEnabled = newValue
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 16.dp, end = 16.dp)
+            ) {
+                Icon(
+                    imageVector = if (torchEnabled) {
+                        Icons.Outlined.FlashOff
+                    } else {
+                        Icons.Outlined.FlashOn
+                    },
+                    contentDescription = stringResource(
+                        if (torchEnabled) R.string.camera_torch_off else R.string.camera_torch_on
+                    )
+                )
+            }
+        }
+
+        focusPoint?.let { point ->
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            (point.x - focusRingSizePx / 2f).roundToInt(),
+                            (point.y - focusRingSizePx / 2f).roundToInt()
+                        )
+                    }
+                    .size(FOCUS_RING_SIZE)
+                    .border(2.dp, Color.White, CircleShape)
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -183,10 +251,12 @@ fun CameraScreen(modifier: Modifier = Modifier) {
 private fun CameraPreview(
     onSessionReady: (CameraSession?) -> Unit,
     onCameraError: (Throwable) -> Unit,
+    onPreviewTap: (Offset) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnPreviewTap by rememberUpdatedState(onPreviewTap)
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -194,7 +264,12 @@ private fun CameraPreview(
         }
     }
 
-    AndroidView(factory = { previewView }, modifier = modifier)
+    AndroidView(
+        factory = { previewView },
+        modifier = modifier.pointerInput(Unit) {
+            detectTapGestures { offset -> currentOnPreviewTap(offset) }
+        }
+    )
 
     DisposableEffect(previewView, lifecycleOwner) {
         lateinit var session: CameraSession
@@ -320,3 +395,6 @@ private fun CapturedScanDialog(file: File, onDismiss: () -> Unit) {
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
         PackageManager.PERMISSION_GRANTED
+
+private val FOCUS_RING_SIZE = 56.dp
+private const val FOCUS_RING_DURATION_MS = 900L
