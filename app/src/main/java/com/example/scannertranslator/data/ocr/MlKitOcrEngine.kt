@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import com.example.scannertranslator.core.AppError
 import com.example.scannertranslator.core.AppResult
+import com.example.scannertranslator.core.detectLanguageTag
 import com.example.scannertranslator.domain.model.BlockBounds
 import com.example.scannertranslator.domain.model.ScanResult
 import com.example.scannertranslator.domain.model.TextBlock
+import com.example.scannertranslator.domain.repository.LanguageDetector
 import com.example.scannertranslator.domain.repository.OcrEngine
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -24,7 +26,10 @@ import kotlinx.coroutines.withContext
  * Распознавание текста на устройстве через ML Kit.
  * Модель bundled: лежит в APK и работает в авиарежиме без Play Services.
  */
-class MlKitOcrEngine(private val context: Context) : OcrEngine {
+class MlKitOcrEngine(
+    private val context: Context,
+    private val languageDetector: LanguageDetector
+) : OcrEngine {
 
     private val recognizer: TextRecognizer =
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -40,11 +45,14 @@ class MlKitOcrEngine(private val context: Context) : OcrEngine {
             if (recognized.text.isBlank() || blocks.isEmpty()) {
                 AppResult.Failure(AppError.NoTextFound)
             } else {
+                val languageTag = languageDetector.detect(recognized.text)
+                    ?: detectLanguageTag(blocks)
                 AppResult.Success(
                     ScanResult(
                         imagePath = imagePath,
                         recognizedText = recognized.text,
-                        blocks = blocks
+                        blocks = blocks,
+                        detectedLanguageTag = languageTag
                     )
                 )
             }
@@ -84,7 +92,8 @@ private fun Text.toDomainBlocks(): List<TextBlock> =
                     BlockBounds(0, 0, 0, 0)
                 } else {
                     BlockBounds(rect.left, rect.top, rect.right, rect.bottom)
-                }
+                },
+                languageTag = block.recognizedLanguage
             )
         }
     }

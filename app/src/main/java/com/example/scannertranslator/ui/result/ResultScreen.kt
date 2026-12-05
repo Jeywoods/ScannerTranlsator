@@ -1,7 +1,9 @@
 package com.example.scannertranslator.ui.result
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,11 +12,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -22,11 +28,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +45,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.scannertranslator.R
 import com.example.scannertranslator.ScannerApp
+import com.example.scannertranslator.domain.model.Language
+import com.example.scannertranslator.domain.model.Languages
 import com.example.scannertranslator.domain.model.TextBlock
 import com.example.scannertranslator.ui.common.PlaceholderContent
 import java.io.File
@@ -93,6 +106,14 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     .clip(MaterialTheme.shapes.medium)
             )
 
+            LanguagePairRow(
+                source = uiState.sourceLanguage,
+                target = uiState.targetLanguage,
+                detected = uiState.detectedLanguage,
+                onSourceSelected = viewModel::onSourceLanguageSelected,
+                onTargetSelected = viewModel::onTargetLanguageSelected
+            )
+
             OutlinedTextField(
                 value = uiState.editableText,
                 onValueChange = viewModel::onTextChanged,
@@ -108,6 +129,94 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 scan.blocks.forEach { block -> BlockCard(block) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguagePairRow(
+    source: Language,
+    target: Language,
+    detected: Language?,
+    onSourceSelected: (Language) -> Unit,
+    onTargetSelected: (Language) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            LanguageSelector(
+                text = if (source.isAuto && detected != null) {
+                    "${source.displayName}: ${detected.displayName}"
+                } else {
+                    source.displayName
+                },
+                options = Languages.sourceOptions,
+                onSelected = onSourceSelected,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = stringResource(R.string.result_language_arrow),
+                style = MaterialTheme.typography.titleMedium
+            )
+            LanguageSelector(
+                text = target.displayName,
+                options = Languages.targetOptions,
+                onSelected = onTargetSelected,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (source.isAuto) {
+            Text(
+                text = detected?.let {
+                    stringResource(R.string.result_detected_language, it.displayName)
+                } ?: stringResource(R.string.result_language_auto_hint),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageSelector(
+    text: String,
+    options: List<Language>,
+    onSelected: (Language) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Filled.ArrowDropDown,
+                contentDescription = null
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            options.forEach { language ->
+                DropdownMenuItem(
+                    text = { Text(language.displayName) },
+                    onClick = {
+                        expanded = false
+                        onSelected(language)
+                    }
+                )
             }
         }
     }

@@ -3,7 +3,8 @@ package com.example.scannertranslator.domain.model
 data class TextBlock(
     val id: Int,
     val text: String,
-    val bounds: BlockBounds
+    val bounds: BlockBounds,
+    val languageTag: String? = null
 )
 
 data class BlockBounds(

@@ -22,6 +22,9 @@
     <string name="result_photo">Фото скана</string>
     <string name="result_text_label">Распознанный текст</string>
     <string name="result_blocks_title">Распознанные блоки</string>
+    <string name="result_language_arrow">→</string>
+    <string name="result_detected_language">Определён: %1$s</string>
+    <string name="result_language_auto_hint">Язык не определён, выберите вручную</string>
     <string name="result_empty_title">Скан не найден</string>
     <string name="result_empty_subtitle">Вернитесь к камере и сделайте новый снимок.</string>
 
