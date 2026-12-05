@@ -1,5 +1,6 @@
 package com.example.scannertranslator.ui.camera
 
+import android.net.Uri
 import androidx.camera.core.ImageProxy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -61,6 +62,20 @@ class CameraViewModel(private val scanStorage: ScanStorage) : ViewModel() {
                 )
             } finally {
                 bitmap.recycle()
+            }
+        }
+    }
+
+    fun onGalleryImagePicked(uri: Uri) {
+        _uiState.value = CameraUiState(isCapturing = true)
+        viewModelScope.launch {
+            try {
+                val file = scanStorage.importImage(uri)
+                _uiState.value = CameraUiState(savedScan = file)
+            } catch (error: Throwable) {
+                _uiState.value = CameraUiState(
+                    errorMessage = error.message ?: "Не удалось открыть изображение"
+                )
             }
         }
     }

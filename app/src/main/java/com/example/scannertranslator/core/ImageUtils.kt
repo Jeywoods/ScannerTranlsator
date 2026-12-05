@@ -35,3 +35,19 @@ fun ImageProxy.toUprightBitmap(maxSide: Int = DEFAULT_MAX_SIDE): Bitmap {
 }
 
 const val DEFAULT_MAX_SIDE = 1600
+
+/**
+ * Уменьшает Bitmap так, чтобы длинная сторона не превышала [maxSide].
+ * Возвращает исходный объект, если уменьшение не требуется.
+ */
+fun Bitmap.scaledToMaxSide(maxSide: Int = DEFAULT_MAX_SIDE): Bitmap {
+    val longestSide = maxOf(width, height)
+    if (longestSide <= maxSide) return this
+    val scale = maxSide.toFloat() / longestSide
+    return Bitmap.createScaledBitmap(
+        this,
+        (width * scale).toInt(),
+        (height * scale).toInt(),
+        true
+    )
+}

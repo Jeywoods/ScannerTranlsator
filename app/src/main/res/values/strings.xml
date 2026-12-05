@@ -5,13 +5,16 @@
     <string name="camera_hint">Наведите камеру на текст и нажмите кнопку</string>
     <string name="camera_shutter">Снять</string>
     <string name="camera_not_ready">Камера ещё загружается</string>
-    <string name="camera_capture_saved_title">Снимок сохранён</string>
+    <string name="camera_capture_saved_title">Изображение сохранено</string>
     <string name="camera_capture_preview">Предпросмотр снимка</string>
+    <string name="camera_gallery">Выбрать из галереи</string>
     <string name="camera_retake">Переснять</string>
     <string name="camera_done">Готово</string>
     <string name="camera_permission_title">Нужен доступ к камере</string>
     <string name="camera_permission_message">Без камеры приложение не сможет распознавать текст. Разрешение можно выдать в настройках.</string>
     <string name="camera_permission_grant">Разрешить</string>
+    <string name="camera_permission_message_denied">Доступ к камере отключён. Включите его в настройках приложения.</string>
+    <string name="camera_permission_open_settings">Открыть настройки</string>
     <string name="camera_torch_on">Включить фонарик</string>
     <string name="camera_torch_off">Выключить фонарик</string>
     <string name="action_close">Закрыть</string>

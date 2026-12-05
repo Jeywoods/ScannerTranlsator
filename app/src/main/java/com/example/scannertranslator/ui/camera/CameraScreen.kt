@@ -1,9 +1,15 @@
 package com.example.scannertranslator.ui.camera
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
@@ -22,12 +28,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.NoPhotography
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,8 +71,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -90,6 +102,20 @@ fun CameraScreen(modifier: Modifier = Modifier) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> hasPermission = granted }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri -> if (uri != null) viewModel.onGalleryImagePicked(uri) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission = context.hasCameraPermission()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(Unit) {
         if (!hasPermission && !requestAttempted) {
@@ -99,11 +125,20 @@ fun CameraScreen(modifier: Modifier = Modifier) {
     }
 
     if (!hasPermission) {
+        val activity = context.findActivity()
+        val permanentlyDenied = requestAttempted &&
+            (activity == null ||
+                !ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.CAMERA
+                ))
         CameraPermissionContent(
+            permanentlyDenied = permanentlyDenied,
             onRequest = {
                 requestAttempted = true
                 permissionLauncher.launch(Manifest.permission.CAMERA)
             },
+            onOpenSettings = { context.openAppSettings() },
             modifier = modifier
         )
         return
@@ -202,32 +237,53 @@ fun CameraScreen(modifier: Modifier = Modifier) {
                     strokeWidth = 3.dp
                 )
             }
-            FilledIconButton(
-                onClick = {
-                    val camera = session
-                    if (camera == null) {
-                        viewModel.onCaptureUnavailable(
-                            context.getString(R.string.camera_not_ready)
-                        )
-                    } else {
-                        viewModel.onShutterPressed()
-                        runCatching {
-                            camera.takePicture(
-                                onSuccess = viewModel::onImageCaptured,
-                                onError = viewModel::onCameraError
-                            )
-                        }.onFailure(viewModel::onCameraError)
-                    }
-                },
-                enabled = !uiState.isCapturing && session != null,
-                shape = CircleShape,
-                modifier = Modifier.size(76.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.CameraAlt,
-                    contentDescription = stringResource(R.string.camera_shutter),
-                    modifier = Modifier.size(36.dp)
-                )
+                FilledTonalIconButton(
+                    onClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    },
+                    enabled = !uiState.isCapturing,
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PhotoLibrary,
+                        contentDescription = stringResource(R.string.camera_gallery)
+                    )
+                }
+                FilledIconButton(
+                    onClick = {
+                        val camera = session
+                        if (camera == null) {
+                            viewModel.onCaptureUnavailable(
+                                context.getString(R.string.camera_not_ready)
+                            )
+                        } else {
+                            viewModel.onShutterPressed()
+                            runCatching {
+                                camera.takePicture(
+                                    onSuccess = viewModel::onImageCaptured,
+                                    onError = viewModel::onCameraError
+                                )
+                            }.onFailure(viewModel::onCameraError)
+                        }
+                    },
+                    enabled = !uiState.isCapturing && session != null,
+                    shape = CircleShape,
+                    modifier = Modifier.size(76.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CameraAlt,
+                        contentDescription = stringResource(R.string.camera_shutter),
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
             }
         }
 
@@ -290,7 +346,9 @@ private fun CameraPreview(
 
 @Composable
 private fun CameraPermissionContent(
+    permanentlyDenied: Boolean,
     onRequest: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -314,14 +372,28 @@ private fun CameraPermissionContent(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.camera_permission_message),
+            text = stringResource(
+                if (permanentlyDenied) {
+                    R.string.camera_permission_message_denied
+                } else {
+                    R.string.camera_permission_message
+                }
+            ),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onRequest) {
-            Text(stringResource(R.string.camera_permission_grant))
+        Button(onClick = if (permanentlyDenied) onOpenSettings else onRequest) {
+            Text(
+                stringResource(
+                    if (permanentlyDenied) {
+                        R.string.camera_permission_open_settings
+                    } else {
+                        R.string.camera_permission_grant
+                    }
+                )
+            )
         }
     }
 }
@@ -359,7 +431,11 @@ private fun ErrorBanner(
 private fun CapturedScanDialog(file: File, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = stringResource(R.string.camera_capture_saved_title),
                     style = MaterialTheme.typography.titleMedium
@@ -371,7 +447,7 @@ private fun CapturedScanDialog(file: File, onDismiss: () -> Unit) {
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp)
+                        .heightIn(max = 260.dp)
                         .clip(MaterialTheme.shapes.medium)
                 )
                 Spacer(Modifier.height(16.dp))
@@ -395,6 +471,24 @@ private fun CapturedScanDialog(file: File, onDismiss: () -> Unit) {
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
         PackageManager.PERMISSION_GRANTED
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
+
+private fun Context.openAppSettings() {
+    startActivity(
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null)
+        )
+    )
+}
 
 private val FOCUS_RING_SIZE = 56.dp
 private const val FOCUS_RING_DURATION_MS = 900L

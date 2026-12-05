@@ -73,6 +73,7 @@ class CameraSession(
             onError(IllegalStateException("Камера ещё не готова"))
             return
         }
+        capture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
         capture.takePicture(mainExecutor, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 onSuccess(image)
