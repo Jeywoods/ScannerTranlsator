@@ -14,6 +14,8 @@ import com.example.scannertranslator.domain.repository.TranslationRepository
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
+private const val TAG = "TranslationRepository"
+
 class TranslationRepositoryImpl(
     private val providers: List<TranslationProvider>,
     private val textChunker: TextChunker = TextChunker(),
@@ -122,9 +124,5 @@ class TranslationRepositoryImpl(
     } catch (error: Throwable) {
         Log.e(TAG, "Не удалось использовать офлайн-словарь", error)
         null
-    }
-
-    private companion object {
-        const val TAG = "TranslationRepository"
     }
 }

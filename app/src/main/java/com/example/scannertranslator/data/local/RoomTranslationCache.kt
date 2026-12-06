@@ -4,6 +4,9 @@ import com.example.scannertranslator.data.local.entity.TranslationCacheEntity
 import com.example.scannertranslator.domain.model.Language
 import com.example.scannertranslator.domain.repository.TranslationCache
 
+private val WHITESPACE = Regex("\\s+")
+private const val TTL_MS = 30L * 24 * 60 * 60 * 1000
+
 class RoomTranslationCache(private val dao: TranslationCacheDao) : TranslationCache {
 
     override suspend fun get(text: String, source: Language, target: Language): String? =
@@ -37,10 +40,5 @@ class RoomTranslationCache(private val dao: TranslationCacheDao) : TranslationCa
     private fun cacheKey(text: String, source: Language, target: Language): String {
         val normalized = text.trim().replace(WHITESPACE, " ")
         return "${source.code}|${target.code}|$normalized"
-    }
-
-    private companion object {
-        val WHITESPACE = Regex("\\s+")
-        const val TTL_MS = 30L * 24 * 60 * 60 * 1000
     }
 }

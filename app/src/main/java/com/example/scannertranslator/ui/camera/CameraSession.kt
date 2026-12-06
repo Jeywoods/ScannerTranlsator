@@ -16,6 +16,8 @@ import androidx.lifecycle.LifecycleOwner
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 
+private const val FOCUS_RESET_SECONDS = 3L
+
 /**
  * Обёртка над CameraX: привязывает Preview и ImageCapture к жизненному циклу
  * и отдаёт готовый ImageCapture наружу для съёмки.
@@ -110,9 +112,5 @@ class CameraSession(
         cameraProvider = null
         camera = null
         imageCapture = null
-    }
-
-    private companion object {
-        const val FOCUS_RESET_SECONDS = 3L
     }
 }

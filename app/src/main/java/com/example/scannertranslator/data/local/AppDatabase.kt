@@ -9,6 +9,24 @@ import android.content.Context
 import com.example.scannertranslator.data.local.entity.HistoryEntity
 import com.example.scannertranslator.data.local.entity.TranslationCacheEntity
 
+private val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `translation_cache` (
+                `cacheKey` TEXT NOT NULL,
+                `sourceText` TEXT NOT NULL,
+                `translatedText` TEXT NOT NULL,
+                `sourceLang` TEXT NOT NULL,
+                `targetLang` TEXT NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                PRIMARY KEY(`cacheKey`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Database(
     entities = [HistoryEntity::class, TranslationCacheEntity::class],
     version = 2,
@@ -24,23 +42,5 @@ abstract class AppDatabase : RoomDatabase() {
             Room.databaseBuilder(context, AppDatabase::class.java, "scanner.db")
                 .addMigrations(MIGRATION_1_2)
                 .build()
-
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `translation_cache` (
-                        `cacheKey` TEXT NOT NULL,
-                        `sourceText` TEXT NOT NULL,
-                        `translatedText` TEXT NOT NULL,
-                        `sourceLang` TEXT NOT NULL,
-                        `targetLang` TEXT NOT NULL,
-                        `createdAt` INTEGER NOT NULL,
-                        PRIMARY KEY(`cacheKey`)
-                    )
-                    """.trimIndent()
-                )
-            }
-        }
     }
 }

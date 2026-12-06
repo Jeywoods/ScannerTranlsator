@@ -6,6 +6,8 @@ import com.google.mlkit.nl.languageid.LanguageIdentifier
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
+private const val UNDETERMINED = "und"
+
 /**
  * Определение языка на устройстве через ML Kit Language ID.
  * Модель bundled и работает без сети.
@@ -31,9 +33,5 @@ class MlKitLanguageDetector : LanguageDetector {
                     continuation.cancel()
                 }
         }
-    }
-
-    private companion object {
-        const val UNDETERMINED = "und"
     }
 }

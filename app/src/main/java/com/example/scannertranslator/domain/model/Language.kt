@@ -1,19 +1,17 @@
 package com.example.scannertranslator.domain.model
 
+private const val AUTO_CODE = "auto"
+
 data class Language(
     val code: String,
     val displayName: String
 ) {
     val isAuto: Boolean get() = code == AUTO_CODE
-
-    companion object {
-        const val AUTO_CODE = "auto"
-    }
 }
 
 object Languages {
 
-    val AUTO = Language(Language.AUTO_CODE, "Авто")
+    val AUTO = Language(AUTO_CODE, "Авто")
     val RUSSIAN = Language("ru", "Русский")
     val ENGLISH = Language("en", "English")
     val GERMAN = Language("de", "Deutsch")

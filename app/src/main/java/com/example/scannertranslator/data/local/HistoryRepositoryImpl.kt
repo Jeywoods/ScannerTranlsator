@@ -11,6 +11,8 @@ import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+private const val TAG = "HistoryRepository"
+
 class HistoryRepositoryImpl(
     private val dao: HistoryDao,
     private val scanStorage: ScanStorage
@@ -86,8 +88,4 @@ class HistoryRepositoryImpl(
         thumbnailPath = thumbnailPath,
         favorite = favorite
     )
-
-    private companion object {
-        const val TAG = "HistoryRepository"
-    }
 }

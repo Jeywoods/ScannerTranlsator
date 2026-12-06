@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+private const val TAG = "ResultViewModel"
+
 sealed interface BlockTranslationState {
     data object Loading : BlockTranslationState
     data class Success(
@@ -290,8 +292,6 @@ class ResultViewModel(
     )
 
     companion object {
-        private const val TAG = "ResultViewModel"
-
         fun factory(
             scanSessionHolder: ScanSessionHolder,
             translationRepository: TranslationRepository,

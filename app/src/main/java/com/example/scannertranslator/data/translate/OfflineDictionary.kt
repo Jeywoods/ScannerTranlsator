@@ -7,6 +7,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
+private const val ASSET_NAME = "en_ru_basic.json"
+private const val ENGLISH = "en"
+private const val RUSSIAN = "ru"
+private val NON_WORD = Regex("[^a-z0-9\\s]")
+private val WHITESPACE = Regex("\\s+")
+
 /**
  * Простой офлайн-словарь EN→RU. Сначала ищет фразу целиком,
  * затем переводит по словам. Результат считается приблизительным.
@@ -61,12 +67,4 @@ class OfflineDictionary private constructor(
             .replace(NON_WORD, " ")
             .replace(WHITESPACE, " ")
             .trim()
-
-    private companion object {
-        const val ASSET_NAME = "en_ru_basic.json"
-        const val ENGLISH = "en"
-        const val RUSSIAN = "ru"
-        val NON_WORD = Regex("[^a-z0-9\\s]")
-        val WHITESPACE = Regex("\\s+")
-    }
 }

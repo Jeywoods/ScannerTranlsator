@@ -14,6 +14,9 @@ import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val JPEG_QUALITY = 92
+private const val THUMB_MAX_SIDE = 240
+
 /**
  * Хранит снимки сканов во внутреннем хранилище приложения.
  * Файлы переживают перезапуск, но не попадают в галерею пользователя.
@@ -131,10 +134,5 @@ class ScanStorage(context: Context) {
             sampleSize *= 2
         }
         return sampleSize
-    }
-
-    private companion object {
-        const val JPEG_QUALITY = 92
-        const val THUMB_MAX_SIDE = 240
     }
 }

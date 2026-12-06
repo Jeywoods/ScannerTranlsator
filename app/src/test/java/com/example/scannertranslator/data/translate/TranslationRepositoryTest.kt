@@ -2,7 +2,7 @@ package com.example.scannertranslator.data.translate
 
 import com.example.scannertranslator.core.AppError
 import com.example.scannertranslator.core.AppResult
-import com.example.scannertranslator.core.TextChunker
+import com.example.scannertranslator.core.DEFAULT_MAX_CHARS
 import com.example.scannertranslator.domain.model.Language
 import com.example.scannertranslator.domain.model.Languages
 import com.example.scannertranslator.domain.model.TranslationOrigin
@@ -50,7 +50,7 @@ class TranslationRepositoryTest {
 
         assertTrue(result is AppResult.Success)
         assertTrue(provider.texts.size > 1)
-        assertTrue(provider.texts.all { it.length <= TextChunker.DEFAULT_MAX_CHARS })
+        assertTrue(provider.texts.all { it.length <= DEFAULT_MAX_CHARS })
     }
 
     @Test

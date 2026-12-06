@@ -79,6 +79,9 @@ import com.example.scannertranslator.domain.model.ScanResult
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
+private val FOCUS_RING_SIZE = 56.dp
+private const val FOCUS_RING_DURATION_MS = 900L
+
 @Composable
 fun CameraScreen(
     onScanReady: (ScanResult) -> Unit,
@@ -465,6 +468,3 @@ private fun Context.openAppSettings() {
         )
     )
 }
-
-private val FOCUS_RING_SIZE = 56.dp
-private const val FOCUS_RING_DURATION_MS = 900L

@@ -1,5 +1,7 @@
 package com.example.scannertranslator.core
 
+const val DEFAULT_MAX_CHARS = 450
+
 /**
  * Режет текст на куски, которые проходят в лимит бесплатного MyMemory.
  * Старается не разрывать строки и предложения.
@@ -56,9 +58,5 @@ class TextChunker(private val maxChars: Int = DEFAULT_MAX_CHARS) {
         }
         if (remaining.isNotEmpty()) parts += remaining
         return parts
-    }
-
-    companion object {
-        const val DEFAULT_MAX_CHARS = 450
     }
 }

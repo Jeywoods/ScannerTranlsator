@@ -17,6 +17,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+private const val DEFAULT_BASE_URL = "https://api.mymemory.translated.net/get"
+private const val REQUEST_TIMEOUT_MS = 25_000L
+private val DEFAULT_JSON = Json { ignoreUnknownKeys = true }
+
 class MyMemoryTranslationProvider(
     private val client: OkHttpClient,
     private val baseUrl: String = DEFAULT_BASE_URL,
@@ -100,10 +104,4 @@ class MyMemoryTranslationProvider(
     private data class MyMemoryData(
         val translatedText: String? = null
     )
-
-    companion object {
-        const val DEFAULT_BASE_URL = "https://api.mymemory.translated.net/get"
-        private const val REQUEST_TIMEOUT_MS = 25_000L
-        private val DEFAULT_JSON = Json { ignoreUnknownKeys = true }
-    }
 }

@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import androidx.camera.core.ImageProxy
 
+const val DEFAULT_MAX_SIDE = 1600
+
 /**
  * Переводит кадр камеры в вертикальный Bitmap и ограничивает длинную сторону.
  * Ограничение нужно и для OCR, и для экономии памяти: полный кадр 12 Мп
@@ -33,8 +35,6 @@ fun ImageProxy.toUprightBitmap(maxSide: Int = DEFAULT_MAX_SIDE): Bitmap {
         if (it !== rotated) rotated.recycle()
     }
 }
-
-const val DEFAULT_MAX_SIDE = 1600
 
 /**
  * Уменьшает Bitmap так, чтобы длинная сторона не превышала [maxSide].
