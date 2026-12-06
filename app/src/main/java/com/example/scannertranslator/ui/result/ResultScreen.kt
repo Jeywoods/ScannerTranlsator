@@ -1,5 +1,6 @@
 package com.example.scannertranslator.ui.result
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,10 +69,18 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: ResultViewModel = viewModel(
         factory = ResultViewModel.factory(
             scanSessionHolder = app.container.scanSessionHolder,
-            translationRepository = app.container.translationRepository
+            translationRepository = app.container.translationRepository,
+            ttsController = app.container.ttsController
         )
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.ttsMessage) {
+        uiState.ttsMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            viewModel.consumeTtsMessage()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -177,11 +188,20 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = stringResource(R.string.result_translation_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.result_translation_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { viewModel.speak(translation) }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.VolumeUp,
+                                    contentDescription = stringResource(R.string.result_speak)
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = translation,
@@ -197,7 +217,14 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                scan.blocks.forEach { block -> BlockCard(block) }
+                scan.blocks.forEach { block ->
+                    BlockCard(
+                        block = block,
+                        state = uiState.blockTranslations[block.id],
+                        onTranslate = { viewModel.translateBlock(block) },
+                        onSpeak = viewModel::speak
+                    )
+                }
             }
         }
     }
@@ -292,17 +319,80 @@ private fun LanguageSelector(
 }
 
 @Composable
-private fun BlockCard(block: TextBlock) {
+private fun BlockCard(
+    block: TextBlock,
+    state: BlockTranslationState?,
+    onTranslate: () -> Unit,
+    onSpeak: (String) -> Unit
+) {
     Surface(
+        onClick = onTranslate,
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(
-            text = block.text,
-            modifier = Modifier.padding(12.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = block.text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            when (state) {
+                null -> {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.result_block_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                BlockTranslationState.Loading -> {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.result_translating),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+
+                is BlockTranslationState.Success -> {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = state.text,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        IconButton(onClick = { onSpeak(state.text) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.VolumeUp,
+                                contentDescription = stringResource(R.string.result_speak)
+                            )
+                        }
+                    }
+                }
+
+                is BlockTranslationState.Error -> {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    TextButton(onClick = onTranslate) {
+                        Text(stringResource(R.string.result_retry))
+                    }
+                }
+            }
+        }
     }
 }

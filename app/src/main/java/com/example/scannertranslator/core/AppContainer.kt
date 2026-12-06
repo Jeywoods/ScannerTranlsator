@@ -11,6 +11,7 @@ import com.example.scannertranslator.domain.repository.LanguageDetector
 import com.example.scannertranslator.domain.repository.OcrEngine
 import com.example.scannertranslator.domain.repository.TranslationProvider
 import com.example.scannertranslator.domain.repository.TranslationRepository
+import com.example.scannertranslator.tts.TtsController
 
 class AppContainer(context: Context) {
 
@@ -32,4 +33,6 @@ class AppContainer(context: Context) {
 
     val translationRepository: TranslationRepository =
         TranslationRepositoryImpl(translationProviders)
+
+    val ttsController: TtsController = TtsController(appContext)
 }
