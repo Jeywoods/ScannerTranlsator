@@ -68,6 +68,73 @@ class MyMemoryTranslationProviderTest {
     }
 
     @Test
+    fun `сообщает об ошибке ключа при 401 и 403`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(401))
+        val unauthorized = provider.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+        assertEquals(AppError.Unauthorized, (unauthorized as AppResult.Failure).error)
+
+        server.enqueue(MockResponse().setResponseCode(403))
+        val forbidden = provider.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+        assertEquals(AppError.Unauthorized, (forbidden as AppResult.Failure).error)
+    }
+
+    @Test
+    fun `quotaFinished считается лимитом`() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"responseData":{"translatedText":"Привет"},"responseStatus":200,"quotaFinished":true}"""
+                )
+        )
+
+        val result = provider.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+
+        assertEquals(AppError.RateLimited, (result as AppResult.Failure).error)
+    }
+
+    @Test
+    fun `некорректный JSON даёт понятную ошибку`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("not json"))
+
+        val result = provider.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+
+        assertTrue((result as AppResult.Failure).error is AppError.Unknown)
+    }
+
+    @Test
+    fun `передаёт текст и языковую пару в запросе`() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"responseData":{"translatedText":"Привет"},"responseStatus":200}"""
+                )
+        )
+
+        provider.translate("Hello world", Languages.ENGLISH, Languages.RUSSIAN)
+
+        val request = server.takeRequest()
+        assertEquals("Hello world", request.requestUrl?.queryParameter("q"))
+        assertEquals("en|ru", request.requestUrl?.queryParameter("langpair"))
+    }
+
+    @Test
+    fun `предупреждение MyMemory считается лимитом`() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"responseData":{"translatedText":"MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY"},"responseStatus":200}"""
+                )
+        )
+
+        val result = provider.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+
+        assertEquals(AppError.RateLimited, (result as AppResult.Failure).error)
+    }
+
+    @Test
     fun `считает непереведённый текст ошибкой`() = runBlocking {
         server.enqueue(
             MockResponse()

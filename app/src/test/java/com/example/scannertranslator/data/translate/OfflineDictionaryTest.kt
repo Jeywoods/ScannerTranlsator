@@ -58,4 +58,25 @@ class OfflineDictionaryTest {
     fun `возвращает null без известных слов`() = runBlocking {
         assertNull(dictionary.translate("xyz", Languages.ENGLISH, Languages.RUSSIAN))
     }
+
+    @Test
+    fun `переводит каждую строку отдельно`() = runBlocking {
+        assertEquals(
+            "привет\nмир",
+            dictionary.translate("Hello\nWorld", Languages.ENGLISH, Languages.RUSSIAN)
+        )
+    }
+
+    @Test
+    fun `неизвестные слова оставляет как есть`() = runBlocking {
+        assertEquals(
+            "привет xyz",
+            dictionary.translate("Hello xyz", Languages.ENGLISH, Languages.RUSSIAN)
+        )
+    }
+
+    @Test
+    fun `пустой текст не переводит`() = runBlocking {
+        assertNull(dictionary.translate("   ", Languages.ENGLISH, Languages.RUSSIAN))
+    }
 }

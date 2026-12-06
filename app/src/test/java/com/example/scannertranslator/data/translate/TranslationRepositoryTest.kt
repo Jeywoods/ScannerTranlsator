@@ -28,6 +28,24 @@ class TranslationRepositoryTest {
     }
 
     @Test
+    fun `пустой текст не переводится`() = runBlocking {
+        val repository = TranslationRepositoryImpl(emptyList())
+
+        val result = repository.translate("   ", Languages.ENGLISH, Languages.RUSSIAN)
+
+        assertEquals(AppError.NoTextFound, (result as AppResult.Failure).error)
+    }
+
+    @Test
+    fun `без провайдеров возвращает сетевую ошибку`() = runBlocking {
+        val repository = TranslationRepositoryImpl(emptyList())
+
+        val result = repository.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+
+        assertEquals(AppError.Network, (result as AppResult.Failure).error)
+    }
+
+    @Test
     fun `переходит к следующему провайдеру при ошибке`() = runBlocking {
         val failing = FakeProvider(AppResult.Failure(AppError.Network))
         val working = FakeProvider(AppResult.Success("Привет"))
@@ -66,6 +84,40 @@ class TranslationRepositoryTest {
         assertTrue(result is AppResult.Success)
         assertEquals(1, cache.puts)
         assertEquals("Привет", cache.cached)
+        assertEquals(
+            TranslationOrigin.NETWORK,
+            (result as AppResult.Success).value.origin
+        )
+    }
+
+    @Test
+    fun `ошибка записи в кеш не ломает перевод`() = runBlocking {
+        val cache = FakeCache(null).apply { throwOnPut = true }
+        val repository = TranslationRepositoryImpl(
+            providers = listOf(FakeProvider(AppResult.Success("Привет"))),
+            cache = cache
+        )
+
+        val result = repository.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+
+        assertTrue(result is AppResult.Success)
+        assertEquals("Привет", (result as AppResult.Success).value.text)
+    }
+
+    @Test
+    fun `ошибка чтения кеша переходит к офлайн-словарю`() = runBlocking {
+        val cache = FakeCache(null).apply { throwOnGet = true }
+        val repository = TranslationRepositoryImpl(
+            providers = listOf(FakeProvider(AppResult.Failure(AppError.Network))),
+            cache = cache,
+            offlineTranslator = FakeOfflineTranslator("Офлайн")
+        )
+
+        val result = repository.translate("Hello", Languages.ENGLISH, Languages.RUSSIAN)
+
+        val success = result as AppResult.Success
+        assertEquals("Офлайн", success.value.text)
+        assertEquals(TranslationOrigin.OFFLINE, success.value.origin)
     }
 
     @Test
@@ -125,8 +177,13 @@ class TranslationRepositoryTest {
 
     private class FakeCache(var cached: String?) : TranslationCache {
         var puts = 0
+        var throwOnPut = false
+        var throwOnGet = false
 
-        override suspend fun get(text: String, source: Language, target: Language): String? = cached
+        override suspend fun get(text: String, source: Language, target: Language): String? {
+            if (throwOnGet) error("cache read failed")
+            return cached
+        }
 
         override suspend fun put(
             text: String,
@@ -134,6 +191,7 @@ class TranslationRepositoryTest {
             target: Language,
             translatedText: String
         ) {
+            if (throwOnPut) error("cache write failed")
             puts++
             cached = translatedText
         }
