@@ -4,8 +4,13 @@ import android.content.Context
 import com.example.scannertranslator.data.lang.MlKitLanguageDetector
 import com.example.scannertranslator.data.local.ScanStorage
 import com.example.scannertranslator.data.ocr.MlKitOcrEngine
+import com.example.scannertranslator.data.remote.HttpClientFactory
+import com.example.scannertranslator.data.translate.MyMemoryTranslationProvider
+import com.example.scannertranslator.data.translate.TranslationRepositoryImpl
 import com.example.scannertranslator.domain.repository.LanguageDetector
 import com.example.scannertranslator.domain.repository.OcrEngine
+import com.example.scannertranslator.domain.repository.TranslationProvider
+import com.example.scannertranslator.domain.repository.TranslationRepository
 
 class AppContainer(context: Context) {
 
@@ -18,4 +23,13 @@ class AppContainer(context: Context) {
     val languageDetector: LanguageDetector = MlKitLanguageDetector()
 
     val ocrEngine: OcrEngine = MlKitOcrEngine(appContext, languageDetector)
+
+    private val httpClient = HttpClientFactory.create()
+
+    private val translationProviders: List<TranslationProvider> = listOf(
+        MyMemoryTranslationProvider(httpClient)
+    )
+
+    val translationRepository: TranslationRepository =
+        TranslationRepositoryImpl(translationProviders)
 }

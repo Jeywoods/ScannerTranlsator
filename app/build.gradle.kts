@@ -1,21 +1,8 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
-
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use { load(it) }
-    }
-}
-
-fun localProperty(name: String): String =
-    localProperties.getProperty(name).orEmpty()
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
 
 android {
     namespace = "com.example.scannertranslator"
@@ -31,11 +18,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Ключи читаются из local.properties, который не попадает в git.
-        // Пустое значение означает, что Yandex не настроен: приложение работает через MyMemory.
-        buildConfigField("String", "YANDEX_API_KEY", "\"${localProperty("YANDEX_API_KEY")}\"")
-        buildConfigField("String", "YANDEX_FOLDER_ID", "\"${localProperty("YANDEX_FOLDER_ID")}\"")
     }
 
     buildTypes {
@@ -51,7 +33,6 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 }
 
@@ -77,7 +58,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.language.id)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
