@@ -6,6 +6,7 @@ import com.example.scannertranslator.data.local.AppDatabase
 import com.example.scannertranslator.data.local.HistoryRepositoryImpl
 import com.example.scannertranslator.data.local.RoomTranslationCache
 import com.example.scannertranslator.data.local.ScanStorage
+import com.example.scannertranslator.data.local.SharedPreferencesOnboardingStore
 import com.example.scannertranslator.data.ocr.MlKitOcrEngine
 import com.example.scannertranslator.data.remote.HttpClientFactory
 import com.example.scannertranslator.data.translate.MyMemoryTranslationProvider
@@ -15,6 +16,7 @@ import com.example.scannertranslator.domain.repository.HistoryRepository
 import com.example.scannertranslator.domain.repository.LanguageDetector
 import com.example.scannertranslator.domain.repository.OcrEngine
 import com.example.scannertranslator.domain.repository.OfflineTranslator
+import com.example.scannertranslator.domain.repository.OnboardingStore
 import com.example.scannertranslator.domain.repository.TranslationCache
 import com.example.scannertranslator.domain.repository.TranslationProvider
 import com.example.scannertranslator.domain.repository.TranslationRepository
@@ -37,6 +39,8 @@ class AppContainer(context: Context) {
     val offlineTranslator: OfflineTranslator = OfflineDictionary(appContext)
 
     val scanSessionHolder: ScanSessionHolder = ScanSessionHolder()
+
+    val onboardingStore: OnboardingStore = SharedPreferencesOnboardingStore(appContext)
 
     val languageDetector: LanguageDetector = MlKitLanguageDetector()
 

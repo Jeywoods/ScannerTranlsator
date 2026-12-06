@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,8 +58,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -76,6 +80,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.scannertranslator.R
 import com.example.scannertranslator.ScannerApp
 import com.example.scannertranslator.domain.model.ScanResult
+import com.example.scannertranslator.ui.onboarding.CAMERA_TOUR_HINT
+import com.example.scannertranslator.ui.onboarding.SpotlightOverlay
+import com.example.scannertranslator.ui.onboarding.TourStep
+import com.example.scannertranslator.ui.onboarding.TourTarget
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -97,6 +105,11 @@ fun CameraScreen(
         )
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val onboardingStore = app.container.onboardingStore
+    var showTour by rememberSaveable {
+        mutableStateOf(!onboardingStore.isHintShown(CAMERA_TOUR_HINT))
+    }
+    var tourIndex by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(uiState.scan) {
         uiState.scan?.let { scan ->
@@ -157,7 +170,56 @@ fun CameraScreen(
     var session by remember { mutableStateOf<CameraSession?>(null) }
     var torchEnabled by remember { mutableStateOf(false) }
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
+    var shutterRect by remember { mutableStateOf<Rect?>(null) }
+    var galleryRect by remember { mutableStateOf<Rect?>(null) }
+    var flashRect by remember { mutableStateOf<Rect?>(null) }
+    var historyRect by remember { mutableStateOf<Rect?>(null) }
     val focusRingSizePx = with(LocalDensity.current) { FOCUS_RING_SIZE.toPx() }
+
+    val tourSteps = buildList {
+        add(
+            TourStep(
+                title = stringResource(R.string.camera_tour_shutter_title),
+                text = stringResource(R.string.camera_tour_shutter_text),
+                target = TourTarget.SHUTTER
+            )
+        )
+        add(
+            TourStep(
+                title = stringResource(R.string.camera_tour_gallery_title),
+                text = stringResource(R.string.camera_tour_gallery_text),
+                target = TourTarget.GALLERY
+            )
+        )
+        if (session?.hasFlashUnit() == true) {
+            add(
+                TourStep(
+                    title = stringResource(R.string.camera_tour_flash_title),
+                    text = stringResource(R.string.camera_tour_flash_text),
+                    target = TourTarget.FLASH
+                )
+            )
+        }
+        add(
+            TourStep(
+                title = stringResource(R.string.camera_tour_history_title),
+                text = stringResource(R.string.camera_tour_history_text),
+                target = TourTarget.HISTORY
+            )
+        )
+    }
+    val currentTourStep = tourSteps.getOrNull(tourIndex)
+    val currentTourRect = when (currentTourStep?.target) {
+        TourTarget.SHUTTER -> shutterRect
+        TourTarget.GALLERY -> galleryRect
+        TourTarget.FLASH -> flashRect
+        TourTarget.HISTORY -> historyRect
+        null -> null
+    }
+    val finishTour = {
+        onboardingStore.markHintShown(CAMERA_TOUR_HINT)
+        showTour = false
+    }
 
     LaunchedEffect(focusPoint) {
         if (focusPoint != null) {
@@ -198,6 +260,9 @@ fun CameraScreen(
                         val newValue = !torchEnabled
                         session?.setTorchEnabled(newValue)
                         torchEnabled = newValue
+                    },
+                    modifier = Modifier.onGloballyPositioned {
+                        flashRect = it.boundsInRoot()
                     }
                 ) {
                     Icon(
@@ -212,7 +277,12 @@ fun CameraScreen(
                     )
                 }
             }
-            FilledTonalIconButton(onClick = onHistoryClick) {
+            FilledTonalIconButton(
+                onClick = onHistoryClick,
+                modifier = Modifier.onGloballyPositioned {
+                    historyRect = it.boundsInRoot()
+                }
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.History,
                     contentDescription = stringResource(R.string.nav_history)
@@ -273,7 +343,9 @@ fun CameraScreen(
                         )
                     },
                     enabled = !uiState.isProcessing,
-                    modifier = Modifier.size(56.dp)
+                    modifier = Modifier
+                        .size(56.dp)
+                        .onGloballyPositioned { galleryRect = it.boundsInRoot() }
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.PhotoLibrary,
@@ -299,7 +371,9 @@ fun CameraScreen(
                     },
                     enabled = !uiState.isProcessing && session != null,
                     shape = CircleShape,
-                    modifier = Modifier.size(76.dp)
+                    modifier = Modifier
+                        .size(76.dp)
+                        .onGloballyPositioned { shutterRect = it.boundsInRoot() }
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CameraAlt,
@@ -318,6 +392,23 @@ fun CameraScreen(
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
                     .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+            )
+        }
+
+        if (showTour && currentTourStep != null && currentTourRect != null) {
+            SpotlightOverlay(
+                rect = currentTourRect,
+                step = currentTourStep,
+                stepIndex = tourIndex,
+                stepCount = tourSteps.size,
+                onNext = {
+                    if (tourIndex >= tourSteps.lastIndex) {
+                        finishTour()
+                    } else {
+                        tourIndex += 1
+                    }
+                },
+                onSkip = finishTour
             )
         }
     }

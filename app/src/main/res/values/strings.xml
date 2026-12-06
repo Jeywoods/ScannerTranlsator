@@ -56,4 +56,16 @@
     <string name="history_detail_photo">Фото записи</string>
     <string name="history_source_title">Оригинал</string>
     <string name="history_translation_title">Перевод</string>
+
+    <string name="camera_tour_shutter_title">Съёмка</string>
+    <string name="camera_tour_shutter_text">Нажмите, чтобы снять текст. Распознавание и перевод запустятся автоматически.</string>
+    <string name="camera_tour_gallery_title">Галерея</string>
+    <string name="camera_tour_gallery_text">Можно выбрать готовое фото с текстом.</string>
+    <string name="camera_tour_flash_title">Фонарик</string>
+    <string name="camera_tour_flash_text">Помогает, если текст плохо освещён.</string>
+    <string name="camera_tour_history_title">История</string>
+    <string name="camera_tour_history_text">Здесь сохранённые переводы, избранное и озвучка.</string>
+    <string name="camera_tour_next">Далее</string>
+    <string name="camera_tour_done">Понятно</string>
+    <string name="camera_tour_skip">Пропустить</string>
 </resources>
