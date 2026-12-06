@@ -7,6 +7,7 @@ import com.example.scannertranslator.domain.model.Language
 import com.example.scannertranslator.domain.model.Languages
 import com.example.scannertranslator.domain.model.NewHistoryItem
 import com.example.scannertranslator.domain.repository.HistoryRepository
+import com.example.scannertranslator.domain.repository.ThumbnailCreator
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,14 +16,14 @@ private const val TAG = "HistoryRepository"
 
 class HistoryRepositoryImpl(
     private val dao: HistoryDao,
-    private val scanStorage: ScanStorage
+    private val thumbnailCreator: ThumbnailCreator
 ) : HistoryRepository {
 
     override fun observeHistory(): Flow<List<HistoryItem>> =
         dao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
     override suspend fun add(item: NewHistoryItem): Long {
-        val thumbnail = runCatching { scanStorage.createThumbnail(item.imagePath) }
+        val thumbnail = runCatching { thumbnailCreator.createThumbnail(item.imagePath) }
             .onFailure { error ->
                 Log.e(TAG, "Не удалось создать миниатюру для истории", error)
             }

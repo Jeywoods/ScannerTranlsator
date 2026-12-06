@@ -12,7 +12,7 @@ import java.util.UUID
  * Инициализация асинхронная: первый вызов запоминает текст и озвучивает его,
  * когда движок будет готов.
  */
-class TtsController(context: Context) {
+class TtsController(context: Context) : SpeechSynthesizer {
 
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -22,7 +22,7 @@ class TtsController(context: Context) {
     private var pendingUtterance: PendingUtterance? = null
     private var messageSink: ((String) -> Unit)? = null
 
-    fun speak(text: String, languageTag: String, onMessage: (String) -> Unit) {
+    override fun speak(text: String, languageTag: String, onMessage: (String) -> Unit) {
         if (text.isBlank()) return
         messageSink = onMessage
 
@@ -37,7 +37,7 @@ class TtsController(context: Context) {
         }
     }
 
-    fun stop() {
+    override fun stop() {
         pendingUtterance = null
         engine?.stop()
     }

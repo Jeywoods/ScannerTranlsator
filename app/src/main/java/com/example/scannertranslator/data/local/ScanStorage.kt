@@ -9,6 +9,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import com.example.scannertranslator.core.DEFAULT_MAX_SIDE
 import com.example.scannertranslator.core.scaledToMaxSide
+import com.example.scannertranslator.domain.repository.ThumbnailCreator
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +22,7 @@ private const val THUMB_MAX_SIDE = 240
  * Хранит снимки сканов во внутреннем хранилище приложения.
  * Файлы переживают перезапуск, но не попадают в галерею пользователя.
  */
-class ScanStorage(context: Context) {
+class ScanStorage(context: Context) : ThumbnailCreator {
 
     private val contentResolver: ContentResolver = context.contentResolver
     private val scansDir = File(context.filesDir, "scans").apply { mkdirs() }
@@ -32,7 +33,7 @@ class ScanStorage(context: Context) {
     }
 
     /** Делает миниатюру для истории из сохранённого снимка. */
-    suspend fun createThumbnail(imagePath: String): File = withContext(Dispatchers.IO) {
+    override suspend fun createThumbnail(imagePath: String): File = withContext(Dispatchers.IO) {
         val source = BitmapFactory.decodeFile(imagePath)
             ?: error("Не удалось прочитать снимок для миниатюры")
         val scaled = source.scaledToMaxSide(THUMB_MAX_SIDE)

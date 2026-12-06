@@ -16,7 +16,7 @@ import com.example.scannertranslator.domain.model.TextBlock
 import com.example.scannertranslator.domain.model.TranslationOrigin
 import com.example.scannertranslator.domain.repository.HistoryRepository
 import com.example.scannertranslator.domain.repository.TranslationRepository
-import com.example.scannertranslator.tts.TtsController
+import com.example.scannertranslator.tts.SpeechSynthesizer
 import android.util.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +53,7 @@ class ResultViewModel(
     scanSessionHolder: ScanSessionHolder,
     private val translationRepository: TranslationRepository,
     private val historyRepository: HistoryRepository,
-    private val ttsController: TtsController
+    private val ttsController: SpeechSynthesizer
 ) : ViewModel() {
 
     private var translationJob: Job? = null
@@ -296,7 +296,7 @@ class ResultViewModel(
             scanSessionHolder: ScanSessionHolder,
             translationRepository: TranslationRepository,
             historyRepository: HistoryRepository,
-            ttsController: TtsController
+            ttsController: SpeechSynthesizer
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 ResultViewModel(
