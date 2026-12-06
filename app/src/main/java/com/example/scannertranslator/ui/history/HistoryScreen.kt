@@ -66,6 +66,7 @@ import java.io.File
 @Composable
 fun HistoryScreen(
     onBack: () -> Unit,
+    onItemClick: (HistoryItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -141,6 +142,7 @@ fun HistoryScreen(
                         items(uiState.items, key = { it.id }) { item ->
                             HistoryCard(
                                 item = item,
+                                onClick = { onItemClick(item) },
                                 onFavorite = { viewModel.toggleFavorite(item) },
                                 onCopy = { copyHistoryItem(context, item) },
                                 onShare = { shareHistoryItem(context, item) },
@@ -180,12 +182,16 @@ fun HistoryScreen(
 @Composable
 private fun HistoryCard(
     item: HistoryItem,
+    onClick: () -> Unit,
     onFavorite: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically

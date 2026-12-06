@@ -52,4 +52,8 @@
     <string name="history_favorite_add">В избранное</string>
     <string name="history_favorite_remove">Убрать из избранного</string>
     <string name="history_more">Ещё</string>
+    <string name="history_detail_title">Запись</string>
+    <string name="history_detail_photo">Фото записи</string>
+    <string name="history_source_title">Оригинал</string>
+    <string name="history_translation_title">Перевод</string>
 </resources>

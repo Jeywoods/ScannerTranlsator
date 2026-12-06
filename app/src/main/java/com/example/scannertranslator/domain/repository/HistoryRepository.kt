@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 interface HistoryRepository {
     fun observeHistory(): Flow<List<HistoryItem>>
     suspend fun add(item: NewHistoryItem): Long
+    suspend fun findById(id: Long): HistoryItem?
     suspend fun findIdByImagePath(imagePath: String): Long?
     suspend fun updateTranslation(
         id: Long,

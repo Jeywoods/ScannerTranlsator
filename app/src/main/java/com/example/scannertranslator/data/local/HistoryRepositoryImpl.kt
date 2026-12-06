@@ -41,6 +41,9 @@ class HistoryRepositoryImpl(
     override suspend fun findIdByImagePath(imagePath: String): Long? =
         dao.findByImagePath(imagePath)?.id
 
+    override suspend fun findById(id: Long): HistoryItem? =
+        dao.findById(id)?.toDomain()
+
     override suspend fun updateTranslation(
         id: Long,
         sourceText: String,
