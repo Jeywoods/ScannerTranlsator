@@ -10,10 +10,13 @@ import com.example.scannertranslator.core.AppResult
 import com.example.scannertranslator.core.ScanSessionHolder
 import com.example.scannertranslator.domain.model.Language
 import com.example.scannertranslator.domain.model.Languages
+import com.example.scannertranslator.domain.model.NewHistoryItem
 import com.example.scannertranslator.domain.model.ScanResult
 import com.example.scannertranslator.domain.model.TextBlock
+import com.example.scannertranslator.domain.repository.HistoryRepository
 import com.example.scannertranslator.domain.repository.TranslationRepository
 import com.example.scannertranslator.tts.TtsController
+import android.util.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,10 +45,12 @@ data class ResultUiState(
 class ResultViewModel(
     scanSessionHolder: ScanSessionHolder,
     private val translationRepository: TranslationRepository,
+    private val historyRepository: HistoryRepository,
     private val ttsController: TtsController
 ) : ViewModel() {
 
     private var translationJob: Job? = null
+    private var historyId: Long? = null
     private val blockJobs = mutableMapOf<Int, Job>()
     private val blockCache = mutableMapOf<String, String>()
 
@@ -134,6 +139,11 @@ class ResultViewModel(
                         translation = result.value.text,
                         translationError = null
                     )
+                    saveHistory(
+                        translatedText = result.value.text,
+                        source = source,
+                        target = target
+                    )
                 }
 
                 is AppResult.Failure -> {
@@ -208,6 +218,41 @@ class ResultViewModel(
             state.sourceLanguage
         }
 
+    private suspend fun saveHistory(
+        translatedText: String,
+        source: Language,
+        target: Language
+    ) {
+        val state = _uiState.value
+        val scan = state.scan ?: return
+
+        try {
+            val existingId = historyId ?: historyRepository.findIdByImagePath(scan.imagePath)
+            if (existingId == null) {
+                historyId = historyRepository.add(
+                    NewHistoryItem(
+                        sourceText = state.editableText.trim(),
+                        translatedText = translatedText,
+                        sourceLanguage = source,
+                        targetLanguage = target,
+                        imagePath = scan.imagePath
+                    )
+                )
+            } else {
+                historyId = existingId
+                historyRepository.updateTranslation(
+                    id = existingId,
+                    sourceText = state.editableText.trim(),
+                    translatedText = translatedText,
+                    sourceLanguage = source,
+                    targetLanguage = target
+                )
+            }
+        } catch (error: Throwable) {
+            Log.e(TAG, "Не удалось сохранить перевод в историю", error)
+        }
+    }
+
     override fun onCleared() {
         translationJob?.cancel()
         cancelBlockJobs()
@@ -216,13 +261,21 @@ class ResultViewModel(
     }
 
     companion object {
+        private const val TAG = "ResultViewModel"
+
         fun factory(
             scanSessionHolder: ScanSessionHolder,
             translationRepository: TranslationRepository,
+            historyRepository: HistoryRepository,
             ttsController: TtsController
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                ResultViewModel(scanSessionHolder, translationRepository, ttsController)
+                ResultViewModel(
+                    scanSessionHolder,
+                    translationRepository,
+                    historyRepository,
+                    ttsController
+                )
             }
         }
     }

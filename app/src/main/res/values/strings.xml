@@ -34,6 +34,21 @@
     <string name="result_empty_title">Скан не найден</string>
     <string name="result_empty_subtitle">Вернитесь к камере и сделайте новый снимок.</string>
 
-    <string name="history_placeholder_title">История переводов</string>
-    <string name="history_placeholder_subtitle">Здесь появятся сохранённые переводы с миниатюрами.</string>
+    <string name="history_title">История</string>
+    <string name="history_filter_all">Все</string>
+    <string name="history_filter_favorites">Избранное</string>
+    <string name="history_empty_title">История пуста</string>
+    <string name="history_empty_subtitle">Переведённые сканы появятся здесь.</string>
+    <string name="history_copy">Копировать</string>
+    <string name="history_share">Отправить</string>
+    <string name="history_delete">Удалить</string>
+    <string name="history_delete_title">Удалить запись?</string>
+    <string name="history_delete_message">Запись и связанные файлы будут удалены.</string>
+    <string name="history_delete_confirm">Удалить</string>
+    <string name="history_cancel">Отмена</string>
+    <string name="history_copied">Скопировано</string>
+    <string name="history_share_title">Отправить перевод</string>
+    <string name="history_favorite_add">В избранное</string>
+    <string name="history_favorite_remove">Убрать из избранного</string>
+    <string name="history_more">Ещё</string>
 </resources>

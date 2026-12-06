@@ -70,6 +70,7 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         factory = ResultViewModel.factory(
             scanSessionHolder = app.container.scanSessionHolder,
             translationRepository = app.container.translationRepository,
+            historyRepository = app.container.historyRepository,
             ttsController = app.container.ttsController
         )
     )

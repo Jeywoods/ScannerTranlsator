@@ -22,9 +22,23 @@ class ScanStorage(context: Context) {
 
     private val contentResolver: ContentResolver = context.contentResolver
     private val scansDir = File(context.filesDir, "scans").apply { mkdirs() }
+    private val thumbsDir = File(context.filesDir, "thumbs").apply { mkdirs() }
 
     suspend fun saveScan(bitmap: Bitmap): File = withContext(Dispatchers.IO) {
         saveBitmap(bitmap)
+    }
+
+    /** Делает миниатюру для истории из сохранённого снимка. */
+    suspend fun createThumbnail(imagePath: String): File = withContext(Dispatchers.IO) {
+        val source = BitmapFactory.decodeFile(imagePath)
+            ?: error("Не удалось прочитать снимок для миниатюры")
+        val scaled = source.scaledToMaxSide(THUMB_MAX_SIDE)
+        try {
+            writeJpeg(thumbsDir, "thumb_", scaled)
+        } finally {
+            if (scaled !== source) scaled.recycle()
+            source.recycle()
+        }
     }
 
     /**
@@ -62,16 +76,20 @@ class ScanStorage(context: Context) {
     private fun saveBitmap(bitmap: Bitmap): File {
         val scaled = bitmap.scaledToMaxSide(DEFAULT_MAX_SIDE)
         try {
-            val file = File(scansDir, "scan_${System.currentTimeMillis()}.jpg")
-            FileOutputStream(file).use { output ->
-                check(scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)) {
-                    "Не удалось сохранить снимок: ${file.absolutePath}"
-                }
-            }
-            return file
+            return writeJpeg(scansDir, "scan_", scaled)
         } finally {
             if (scaled !== bitmap) scaled.recycle()
         }
+    }
+
+    private fun writeJpeg(dir: File, prefix: String, bitmap: Bitmap): File {
+        val file = File(dir, "${prefix}${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)) {
+                "Не удалось сохранить снимок: ${file.absolutePath}"
+            }
+        }
+        return file
     }
 
     private fun readExifRotation(uri: Uri): Int {
@@ -117,5 +135,6 @@ class ScanStorage(context: Context) {
 
     private companion object {
         const val JPEG_QUALITY = 92
+        const val THUMB_MAX_SIDE = 240
     }
 }
