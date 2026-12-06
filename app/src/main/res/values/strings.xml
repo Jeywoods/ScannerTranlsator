@@ -29,6 +29,8 @@
     <string name="result_translating">Переводим…</string>
     <string name="result_retry">Повторить</string>
     <string name="result_translation_title">Перевод</string>
+    <string name="result_translation_cache">из кеша</string>
+    <string name="result_translation_offline">офлайн, приблизительно</string>
     <string name="result_speak">Прослушать</string>
     <string name="result_block_hint">Нажмите, чтобы перевести блок</string>
     <string name="result_empty_title">Скан не найден</string>

@@ -13,6 +13,7 @@ import com.example.scannertranslator.domain.model.Languages
 import com.example.scannertranslator.domain.model.NewHistoryItem
 import com.example.scannertranslator.domain.model.ScanResult
 import com.example.scannertranslator.domain.model.TextBlock
+import com.example.scannertranslator.domain.model.TranslationOrigin
 import com.example.scannertranslator.domain.repository.HistoryRepository
 import com.example.scannertranslator.domain.repository.TranslationRepository
 import com.example.scannertranslator.tts.TtsController
@@ -25,7 +26,10 @@ import kotlinx.coroutines.launch
 
 sealed interface BlockTranslationState {
     data object Loading : BlockTranslationState
-    data class Success(val text: String) : BlockTranslationState
+    data class Success(
+        val text: String,
+        val origin: TranslationOrigin
+    ) : BlockTranslationState
     data class Error(val message: String) : BlockTranslationState
 }
 
@@ -36,6 +40,7 @@ data class ResultUiState(
     val targetLanguage: Language = Languages.RUSSIAN,
     val detectedLanguage: Language? = null,
     val translation: String? = null,
+    val translationOrigin: TranslationOrigin? = null,
     val isTranslating: Boolean = false,
     val translationError: String? = null,
     val blockTranslations: Map<Int, BlockTranslationState> = emptyMap(),
@@ -52,7 +57,7 @@ class ResultViewModel(
     private var translationJob: Job? = null
     private var historyId: Long? = null
     private val blockJobs = mutableMapOf<Int, Job>()
-    private val blockCache = mutableMapOf<String, String>()
+    private val blockCache = mutableMapOf<String, CachedBlock>()
 
     private val _uiState = MutableStateFlow(
         scanSessionHolder.scan.value?.let { scan ->
@@ -75,6 +80,7 @@ class ResultViewModel(
         _uiState.value = _uiState.value.copy(
             editableText = text,
             translation = null,
+            translationOrigin = null,
             translationError = null,
             isTranslating = false,
             blockTranslations = emptyMap()
@@ -106,6 +112,7 @@ class ResultViewModel(
             translationJob?.cancel()
             _uiState.value = state.copy(
                 translation = null,
+                translationOrigin = null,
                 translationError = null,
                 isTranslating = false
             )
@@ -119,6 +126,7 @@ class ResultViewModel(
             translationJob?.cancel()
             _uiState.value = state.copy(
                 translation = null,
+                translationOrigin = null,
                 translationError = AppError.SameLanguage.userMessage,
                 isTranslating = false
             )
@@ -127,6 +135,8 @@ class ResultViewModel(
 
         translationJob?.cancel()
         _uiState.value = state.copy(
+            translation = null,
+            translationOrigin = null,
             isTranslating = true,
             translationError = null
         )
@@ -137,6 +147,7 @@ class ResultViewModel(
                     _uiState.value = _uiState.value.copy(
                         isTranslating = false,
                         translation = result.value.text,
+                        translationOrigin = result.value.origin,
                         translationError = null
                     )
                     saveHistory(
@@ -150,6 +161,7 @@ class ResultViewModel(
                     _uiState.value = _uiState.value.copy(
                         isTranslating = false,
                         translation = null,
+                        translationOrigin = null,
                         translationError = result.error.userMessage
                     )
                 }
@@ -169,7 +181,10 @@ class ResultViewModel(
 
         val cacheKey = "${source.code}|${target.code}|${block.text}"
         blockCache[cacheKey]?.let { cached ->
-            setBlockState(block.id, BlockTranslationState.Success(cached))
+            setBlockState(
+                block.id,
+                BlockTranslationState.Success(cached.text, cached.origin)
+            )
             return
         }
 
@@ -179,8 +194,17 @@ class ResultViewModel(
         blockJobs[block.id] = viewModelScope.launch {
             when (val result = translationRepository.translate(block.text, source, target)) {
                 is AppResult.Success -> {
-                    blockCache[cacheKey] = result.value.text
-                    setBlockState(block.id, BlockTranslationState.Success(result.value.text))
+                    blockCache[cacheKey] = CachedBlock(
+                        text = result.value.text,
+                        origin = result.value.origin
+                    )
+                    setBlockState(
+                        block.id,
+                        BlockTranslationState.Success(
+                            text = result.value.text,
+                            origin = result.value.origin
+                        )
+                    )
                 }
 
                 is AppResult.Failure -> {
@@ -259,6 +283,11 @@ class ResultViewModel(
         ttsController.stop()
         super.onCleared()
     }
+
+    private data class CachedBlock(
+        val text: String,
+        val origin: TranslationOrigin
+    )
 
     companion object {
         private const val TAG = "ResultViewModel"

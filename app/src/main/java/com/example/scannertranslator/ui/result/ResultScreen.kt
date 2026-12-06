@@ -58,6 +58,7 @@ import com.example.scannertranslator.ScannerApp
 import com.example.scannertranslator.domain.model.Language
 import com.example.scannertranslator.domain.model.Languages
 import com.example.scannertranslator.domain.model.TextBlock
+import com.example.scannertranslator.domain.model.TranslationOrigin
 import com.example.scannertranslator.ui.common.PlaceholderContent
 import java.io.File
 
@@ -196,6 +197,19 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.weight(1f)
                             )
+                            val originLabel = when (uiState.translationOrigin) {
+                                TranslationOrigin.CACHE -> stringResource(R.string.result_translation_cache)
+                                TranslationOrigin.OFFLINE -> stringResource(R.string.result_translation_offline)
+                                else -> null
+                            }
+                            originLabel?.let { label ->
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
                             IconButton(onClick = { viewModel.speak(translation) }) {
                                 Icon(
                                     imageVector = Icons.Outlined.VolumeUp,
@@ -367,12 +381,25 @@ private fun BlockCard(
                 is BlockTranslationState.Success -> {
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = state.text,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = state.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            val originLabel = when (state.origin) {
+                                TranslationOrigin.CACHE -> stringResource(R.string.result_translation_cache)
+                                TranslationOrigin.OFFLINE -> stringResource(R.string.result_translation_offline)
+                                TranslationOrigin.NETWORK -> null
+                            }
+                            originLabel?.let { label ->
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         IconButton(onClick = { onSpeak(state.text) }) {
                             Icon(
                                 imageVector = Icons.Outlined.VolumeUp,
