@@ -12,6 +12,7 @@ private const val ENGLISH = "en"
 private const val RUSSIAN = "ru"
 private val NON_WORD = Regex("[^a-z0-9\\s]")
 private val WHITESPACE = Regex("\\s+")
+private val DEFAULT_JSON = Json { ignoreUnknownKeys = true }
 
 /**
  * Простой офлайн-словарь EN→RU. Сначала ищет фразу целиком,
@@ -23,7 +24,7 @@ class OfflineDictionary private constructor(
 
     constructor(context: Context) : this({
         val raw = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
-        Json { ignoreUnknownKeys = true }.decodeFromString<Map<String, String>>(raw)
+        DEFAULT_JSON.decodeFromString<Map<String, String>>(raw)
     })
 
     constructor(entries: Map<String, String>) : this({ entries })

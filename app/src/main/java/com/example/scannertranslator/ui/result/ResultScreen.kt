@@ -17,9 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -212,7 +212,7 @@ fun ResultScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             }
                             IconButton(onClick = { viewModel.speak(translation) }) {
                                 Icon(
-                                    imageVector = Icons.Outlined.VolumeUp,
+                                    imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                                     contentDescription = stringResource(R.string.result_speak)
                                 )
                             }
@@ -402,7 +402,7 @@ private fun BlockCard(
                         }
                         IconButton(onClick = { onSpeak(state.text) }) {
                             Icon(
-                                imageVector = Icons.Outlined.VolumeUp,
+                                imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                                 contentDescription = stringResource(R.string.result_speak)
                             )
                         }
