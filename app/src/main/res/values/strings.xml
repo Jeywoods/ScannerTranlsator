@@ -5,7 +5,6 @@
     <string name="action_close">Закрыть</string>
     <string name="action_back">Назад</string>
 
-    <string name="camera_hint">Наведите камеру на текст и нажмите кнопку</string>
     <string name="camera_shutter">Снять</string>
     <string name="camera_not_ready">Камера ещё загружается</string>
     <string name="camera_processing">Распознаём текст…</string>

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.History
@@ -63,7 +64,10 @@ import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(modifier: Modifier = Modifier) {
+fun HistoryScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val app = context.applicationContext as ScannerApp
     val viewModel: HistoryViewModel = viewModel(
@@ -75,7 +79,17 @@ fun HistoryScreen(modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.history_title)) })
+            TopAppBar(
+                title = { Text(stringResource(R.string.history_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         Column(
@@ -279,7 +293,7 @@ private fun HistoryMenu(
     }
 }
 
-private fun copyHistoryItem(context: Context, item: HistoryItem) {
+internal fun copyHistoryItem(context: Context, item: HistoryItem) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(
         ClipData.newPlainText(context.getString(R.string.history_title), item.translatedText)
@@ -287,7 +301,7 @@ private fun copyHistoryItem(context: Context, item: HistoryItem) {
     Toast.makeText(context, R.string.history_copied, Toast.LENGTH_SHORT).show()
 }
 
-private fun shareHistoryItem(context: Context, item: HistoryItem) {
+internal fun shareHistoryItem(context: Context, item: HistoryItem) {
     val text = "${item.sourceText}\n\n${item.translatedText}"
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"

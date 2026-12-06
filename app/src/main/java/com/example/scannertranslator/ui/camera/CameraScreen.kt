@@ -23,14 +23,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
@@ -79,6 +82,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun CameraScreen(
     onScanReady: (ScanResult) -> Unit,
+    onHistoryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -177,36 +181,38 @@ fun CameraScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        Text(
-            text = stringResource(R.string.camera_hint),
-            color = Color.White,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
+        Row(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 24.dp, start = 72.dp, end = 72.dp)
-        )
-
-        if (session?.hasFlashUnit() == true) {
-            FilledTonalIconButton(
-                onClick = {
-                    val newValue = !torchEnabled
-                    session?.setTorchEnabled(newValue)
-                    torchEnabled = newValue
-                },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 16.dp, end = 16.dp)
-            ) {
-                Icon(
-                    imageVector = if (torchEnabled) {
-                        Icons.Outlined.FlashOff
-                    } else {
-                        Icons.Outlined.FlashOn
-                    },
-                    contentDescription = stringResource(
-                        if (torchEnabled) R.string.camera_torch_off else R.string.camera_torch_on
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 16.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (session?.hasFlashUnit() == true) {
+                FilledTonalIconButton(
+                    onClick = {
+                        val newValue = !torchEnabled
+                        session?.setTorchEnabled(newValue)
+                        torchEnabled = newValue
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (torchEnabled) {
+                            Icons.Outlined.FlashOff
+                        } else {
+                            Icons.Outlined.FlashOn
+                        },
+                        contentDescription = stringResource(
+                            if (torchEnabled) R.string.camera_torch_off else R.string.camera_torch_on
+                        )
                     )
+                }
+            }
+            FilledTonalIconButton(onClick = onHistoryClick) {
+                Icon(
+                    imageVector = Icons.Outlined.History,
+                    contentDescription = stringResource(R.string.nav_history)
                 )
             }
         }
@@ -247,6 +253,7 @@ fun CameraScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
                 .padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -306,6 +313,7 @@ fun CameraScreen(
                 onDismiss = viewModel::dismissError,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .statusBarsPadding()
                     .padding(top = 16.dp, start = 16.dp, end = 16.dp)
             )
         }
